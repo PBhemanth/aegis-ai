@@ -10,7 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _get_default_cors_origins() -> List[str]:
-    origins = ["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"]
+    origins = ["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "http://localhost:8000", "http://127.0.0.1:8000"]
     render_url = os.getenv("RENDER_EXTERNAL_URL")
     if render_url and render_url not in origins:
         origins.append(render_url)
@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_SECRET: str = Field(default="")
     GOOGLE_REDIRECT_URI: str = Field(default_factory=_get_default_google_redirect_uri)
     GEMINI_API_KEY: str = Field(default="")
+    AEGIS_PRIVATE_PASSWORD: str = Field(default="")
+    AEGIS_SESSION_SECRET: str = Field(default="")
 
 
 settings = Settings()
+
+
+def is_public_deployment() -> bool:
+    return settings.ENVIRONMENT.lower() == 'production' or os.environ.get('RENDER', '').lower() == 'true'

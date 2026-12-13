@@ -1,6 +1,10 @@
 """
 Pytest Fixtures for Aegis Test Suite
 """
+import os
+# Test-only credentials; never used by deployed services.
+os.environ['AEGIS_PRIVATE_PASSWORD'] = 'test-only-private-password'
+os.environ['AEGIS_SESSION_SECRET'] = 'test-only-session-secret-at-least-32-characters'
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -45,7 +49,9 @@ async def client(db_session):
     app.dependency_overrides[get_db] = override_get_db
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+    async with AsyncClient(transport=transport, base_url="http://test", headers={"Origin": "http://localhost:5173"}) as ac:
+        login = await ac.post('/api/private/login', json={'password': 'test-only-private-password'})
+        assert login.status_code == 200
         yield ac
 
     app.dependency_overrides.clear()

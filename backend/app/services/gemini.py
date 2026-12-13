@@ -1,11 +1,14 @@
 """
 Gemini Service Wrapper
 Generates structured PlanDAGs using Google GenAI SDK with structured output enforcement.
-Provides an intelligent deterministic fallback for offline CI/test environments.
+Supports a narrow, no-AI arXiv search and otherwise uses Gemini for planning.
 """
 import json
 import logging
 import re
+import asyncio
+import time
+from collections import OrderedDict
 from typing import TYPE_CHECKING, List, Optional
 from backend.app.core.config import settings
 from backend.app.schemas.plan import PlanDAG, StepDefinition
@@ -20,6 +23,9 @@ class GeminiService:
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or settings.GEMINI_API_KEY
         self.client = None
+        # Process-local only; no execution results are cached or shared externally.
+        self._plan_cache = OrderedDict()
+        self._cache_lock = asyncio.Lock()
         if self.api_key:
             try:
                 from google import genai
@@ -34,7 +40,7 @@ class GeminiService:
     ) -> PlanDAG:
         """
         Invokes Gemini to synthesize a structured PlanDAG from a natural language goal.
-        Falls back to deterministic synthesis if API key is not configured or in offline mode.
+        If Gemini is unavailable, only the explicit local arXiv search is supported.
         """
         if registry is None:
             from backend.app.agent.tool_registry import tool_registry
@@ -42,13 +48,35 @@ class GeminiService:
         else:
             active_registry = registry
 
+        # Only this deliberately narrow request can be planned without an LLM.
+        # Never infer external actions, dates, or files from a free-form goal.
+        match = re.fullmatch(r"\s*search\s+arxiv\s+for\s+([\w -]{2,100})\s*", goal, re.IGNORECASE)
+        if match and active_registry.get("web_search_arxiv"):
+            query = match.group(1).strip()
+            action_words = r"\b(?:and|then|also|but|except|without|not|no|delete|remove|create|upload|save|schedule|send|write|summarize|summarise)\b"
+            if len(query) >= 2 and not re.search(action_words, query, re.IGNORECASE):
+                return PlanDAG(goal=goal, goal_summary=f"Search arXiv for {query}", planning_source="local_arxiv", steps=[StepDefinition(step_id="step_1", step_order=1, title="Search arXiv", tool_name="web_search_arxiv", tool_parameters={"query": query, "max_results": 3}, dependencies=[], expected_output_type="PaperMetadataList", rationale="Search arXiv without an AI planning call.")])
+
         if self.client:
             try:
-                return await self._call_gemini_api(goal, active_registry)
+                cache_key = (goal, active_registry.format_tools_prompt())
+                async with self._cache_lock:
+                    cached = self._plan_cache.get(cache_key)
+                    if cached and cached[0] > time.monotonic():
+                        self._plan_cache.move_to_end(cache_key)
+                        return cached[1].model_copy(deep=True, update={"planning_source": "gemini_cache"})
+                    self._plan_cache.pop(cache_key, None)
+                    plan = (await self._call_gemini_api(goal, active_registry)).model_copy(update={"planning_source": "gemini"})
+                    # Cache only arXiv search plans; actions and results must always be fresh.
+                    if plan.steps and all(step.tool_name == 'web_search_arxiv' for step in plan.steps):
+                        self._plan_cache[cache_key] = (time.monotonic() + 300, plan.model_copy(deep=True))
+                        while len(self._plan_cache) > 64:
+                            self._plan_cache.popitem(last=False)
+                    return plan
             except Exception as e:
-                logger.warning(f"Gemini API call failed ({e}). Falling back to deterministic plan synthesis.")
+                logger.warning("Gemini planning failed: %s", type(e).__name__)
 
-        return self._synthesize_fallback_plan(goal, active_registry)
+        raise ValueError("AI planning is unavailable. Try 'search arxiv for machine learning' for a limited no-AI search, or configure Gemini. No task was executed.")
 
     async def _call_gemini_api(self, goal: str, registry: "ToolRegistry") -> PlanDAG:
         """Calls Google GenAI client with structured schema output."""

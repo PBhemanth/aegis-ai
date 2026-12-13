@@ -7,7 +7,7 @@ describe('GoalInput Component', () => {
     const handlePlanAndExecute = vi.fn();
     render(<GoalInput onPlanAndExecute={handlePlanAndExecute} isLoading={false} />);
 
-    expect(screen.getByPlaceholderText(/Describe an arbitrary natural-language goal/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Describe an arbitrary natural-language goal/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Plan & Execute Goal/i })).toBeInTheDocument();
     expect(screen.getByText('Plan Only')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Autonomous/i })).toBeInTheDocument();
@@ -20,7 +20,7 @@ describe('GoalInput Component', () => {
     const demoButton = screen.getByText('GNN Fraud Research & Cited Report');
     fireEvent.click(demoButton);
 
-    const textarea = screen.getByPlaceholderText(/Describe an arbitrary natural-language goal/i) as HTMLTextAreaElement;
+    const textarea = screen.getByLabelText(/Describe an arbitrary natural-language goal/i) as HTMLTextAreaElement;
     expect(textarea.value).toContain('Research three recent academic papers on graph neural network');
   });
 
@@ -28,7 +28,7 @@ describe('GoalInput Component', () => {
     const handlePlanAndExecute = vi.fn();
     render(<GoalInput onPlanAndExecute={handlePlanAndExecute} isLoading={false} />);
 
-    const textarea = screen.getByPlaceholderText(/Describe an arbitrary natural-language goal/i);
+    const textarea = screen.getByLabelText(/Describe an arbitrary natural-language goal/i);
     fireEvent.change(textarea, { target: { value: 'Conduct fraud analysis report' } });
 
     // Switch mode to Plan Only

@@ -49,7 +49,7 @@ export const api = {
     capability_gap?: CapabilityGapReport;
     planner_result: {
       status: string;
-      plan_dag?: { steps: StepDefinition[] };
+      plan_dag?: { steps: StepDefinition[]; planning_source?: string };
       goal_summary?: string;
       capability_gap?: CapabilityGapReport;
     };

@@ -131,5 +131,6 @@ class DAGEngine:
         return PlanDAG(
             goal=plan_dag.goal,
             goal_summary=plan_dag.goal_summary,
+            planning_source=plan_dag.planning_source,
             steps=reordered_steps
         )

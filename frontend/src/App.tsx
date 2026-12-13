@@ -55,6 +55,7 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isVerifyingAudit, setIsVerifyingAudit] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [planningSource, setPlanningSource] = useState<string | null>(null);
 
   // Load Google Auth Status on mount
   const refreshGoogleStatus = useCallback(async () => {
@@ -128,6 +129,7 @@ export const App: React.FC = () => {
   // Dispatch Goal & Execute Plan
   const handlePlanAndExecute = async (goal: string, mode: ExecutionMode) => {
     setIsLoading(true);
+    setPlanningSource(null);
     setErrorMessage(null);
     setCapabilityGap(null);
     setRawGoal(goal);
@@ -148,6 +150,7 @@ export const App: React.FC = () => {
 
       // 2. Synthesize Plan DAG via Dynamic Planner
       const genResponse = await api.generatePlan(goal);
+      setPlanningSource(genResponse.planner_result.plan_dag?.planning_source || null);
 
       if (genResponse.status === 'CAPABILITY_GAP' && genResponse.capability_gap) {
         setCapabilityGap(genResponse.capability_gap);
@@ -452,7 +455,7 @@ export const App: React.FC = () => {
 
   // Google OAuth Handlers
   const handleGoogleConnect = () => {
-    window.location.href = '/api/google/auth/login';
+    setErrorMessage('Google Drive and Calendar are temporarily disabled while their security is being improved.');
   };
 
   const handleGoogleLogout = async () => {
@@ -482,6 +485,7 @@ export const App: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col">
+        {planningSource && <div role="status" className="mb-4 rounded-xl border border-cyan-700 bg-slate-900 p-4 text-sm text-cyan-100">{planningSource === 'local_arxiv' ? 'Planned locally: no Gemini planning call was used. Searching arXiv still requires internet access.' : planningSource === 'gemini_cache' ? 'Reused your recent research plan: no new Gemini planning call was used. Search results are fetched fresh.' : planningSource === 'gemini' ? 'Planned with Gemini. Provider usage and charges depend on your Gemini account.' : 'Planning source unavailable.'}</div>}
         {/* Error Alert */}
         {errorMessage && (
           <div

@@ -138,12 +138,12 @@ async def test_single_step_execute_and_verify_endpoint(client: AsyncClient, db_s
 
 @pytest.mark.asyncio
 async def test_orchestrator_executes_and_verifies_readonly_arxiv_research_plan(client: AsyncClient, db_session: AsyncSession):
-    # Tests the exact production flow: planning with negative constraints, execution, and ArxivPaperVerifier
+    # Tests the limited local arXiv planning flow, execution, and ArxivPaperVerifier.
     user = User(id="user_arxiv_test", email="arxiv@aegis.local", display_name="Arxiv Test User")
     db_session.add(user)
     await db_session.commit()
 
-    goal = "Research 3 papers on GNN fraud detection with source links. Do not use Drive or Calendar, and do not create, change, or delete files"
+    goal = "search arxiv for graph neural networks"
     gen_res = await client.post("/api/plan/generate", json={"goal": goal, "user_id": "user_arxiv_test"})
     assert gen_res.status_code == 200
     plan_id = gen_res.json()["plan_id"]

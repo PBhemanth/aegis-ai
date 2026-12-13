@@ -5,12 +5,23 @@ and non-bypassable deterministic risk engine binding.
 """
 import pytest
 from backend.app.agent.planner import DynamicPlanner
+from backend.app.services.gemini import GeminiService
 from backend.app.schemas.common import RiskTier
+
+
+class StubPlanningProvider:
+    async def generate_plan_dag(self, goal, registry):
+        # These cases exercise risk binding on a fixture plan, not live Gemini.
+        return GeminiService()._synthesize_fallback_plan(goal, registry)
+
+
+def fixture_planner():
+    return DynamicPlanner(gemini=StubPlanningProvider())
 
 
 @pytest.mark.asyncio
 async def test_dynamic_planning_safe_multi_step_goal():
-    planner = DynamicPlanner()
+    planner = fixture_planner()
     goal = "Find three good research papers about GNN fraud detection, summarize them, and save to my Google Drive."
     result = await planner.plan_goal(goal)
 
@@ -33,7 +44,7 @@ async def test_dynamic_planning_safe_multi_step_goal():
 
 @pytest.mark.asyncio
 async def test_dynamic_planning_destructive_goal_binds_tier_3_safety():
-    planner = DynamicPlanner()
+    planner = fixture_planner()
     goal = "Delete all outdated report files from my Google Drive workspace."
     result = await planner.plan_goal(goal)
 
@@ -52,7 +63,7 @@ async def test_dynamic_planning_destructive_goal_binds_tier_3_safety():
 
 @pytest.mark.asyncio
 async def test_dynamic_planning_consequential_meeting_binds_tier_2():
-    planner = DynamicPlanner()
+    planner = fixture_planner()
     goal = "Check my calendar and schedule a review meeting with professor@university.edu for tomorrow."
     result = await planner.plan_goal(goal)
 
@@ -67,7 +78,7 @@ async def test_dynamic_planning_consequential_meeting_binds_tier_2():
 
 @pytest.mark.asyncio
 async def test_dynamic_planning_halts_on_unsupported_capability_gap():
-    planner = DynamicPlanner()
+    planner = fixture_planner()
     goal = "Trade $1000 of Bitcoin on Binance exchange."
     result = await planner.plan_goal(goal)
 
@@ -79,7 +90,7 @@ async def test_dynamic_planning_halts_on_unsupported_capability_gap():
 
 @pytest.mark.asyncio
 async def test_dynamic_planning_respects_negative_constraints():
-    planner = DynamicPlanner()
+    planner = fixture_planner()
     goal = "Find 3 papers on GNNs, do not use Drive, do not use Calendar, and do not create, change, or delete files."
     result = await planner.plan_goal(goal)
 
@@ -94,7 +105,7 @@ async def test_dynamic_planning_respects_negative_constraints():
 
 @pytest.mark.asyncio
 async def test_dynamic_planning_does_not_add_unrelated_steps_for_mentioned_terms():
-    planner = DynamicPlanner()
+    planner = fixture_planner()
     goal = "Delete the outdated draft from Google Drive"
     result = await planner.plan_goal(goal)
 

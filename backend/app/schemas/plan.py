@@ -23,6 +23,7 @@ class PlanDAG(BaseModel):
     goal: str
     goal_summary: str
     steps: List[StepDefinition]
+    planning_source: str = "unknown"
 
 
 class StepRead(BaseModel):

@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from backend.app.core.config import settings
 from backend.app.core.database import init_db
 from backend.app.api.router import api_router
+from backend.app.private_access import install_private_access
 
 
 @asynccontextmanager
@@ -34,7 +35,6 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
-        allow_origin_regex=r"https://.*\.onrender\.com",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -42,6 +42,7 @@ def create_app() -> FastAPI:
 
     # Include root API router (all /api/* endpoints)
     app.include_router(api_router)
+    install_private_access(app)
 
     # Determine frontend distribution directory path
     base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -67,7 +68,9 @@ def create_app() -> FastAPI:
                 raise HTTPException(status_code=404, detail="Not Found")
 
             # Check if specific static file exists in frontend/dist (e.g. favicon.ico, vite.svg)
-            target_file = os.path.join(frontend_dist, full_path)
+            target_file = os.path.realpath(os.path.join(frontend_dist, full_path))
+            if os.path.commonpath([os.path.realpath(frontend_dist), target_file]) != os.path.realpath(frontend_dist):
+                raise HTTPException(status_code=404, detail="Not Found")
             if full_path and os.path.isfile(target_file):
                 return FileResponse(target_file)
 

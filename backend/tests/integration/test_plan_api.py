@@ -18,7 +18,12 @@ async def test_plan_api_analyze_gap_endpoint(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_plan_api_generate_and_retrieve_endpoint(client: AsyncClient):
+async def test_plan_api_generate_and_retrieve_endpoint(client: AsyncClient, monkeypatch):
+    from backend.app.agent.planner import dynamic_planner
+    from backend.app.services.gemini import GeminiService
+    async def fake_plan(goal, registry):
+        return GeminiService()._synthesize_fallback_plan(goal, registry)
+    monkeypatch.setattr(dynamic_planner.gemini, 'generate_plan_dag', fake_plan)
     payload = {
         "goal": "Find 3 papers on cryptocurrency fraud on arXiv, write a technical summary, and save it to Google Drive.",
         "user_id": "test_operator"

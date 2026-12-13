@@ -24,7 +24,7 @@ export const GoalInput: React.FC<GoalInputProps> = ({
   googleStatus,
 }) => {
   const [goal, setGoal] = useState('');
-  const [mode, setMode] = useState<ExecutionMode>('autonomous');
+  const [mode, setMode] = useState<ExecutionMode>('plan_only');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +76,7 @@ export const GoalInput: React.FC<GoalInputProps> = ({
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Describe an arbitrary natural-language goal (e.g., 'Research 3 papers on GNN fraud detection and compile a cited report')..."
+                  placeholder="Try: search arxiv for machine learning (no AI planning call)..."
                   className="flex-1 bg-transparent border-0 text-sm text-white placeholder-slate-400 focus:outline-none resize-none font-sans leading-relaxed py-1 min-w-0"
                   required
                   aria-required="true"
@@ -108,7 +108,7 @@ export const GoalInput: React.FC<GoalInputProps> = ({
         <div className="mt-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-              Ready-to-Run Demo Workflows
+              Example requests (other than local arXiv require Gemini)
             </span>
           </div>
 
@@ -145,7 +145,7 @@ export const GoalInput: React.FC<GoalInputProps> = ({
               <GraduationCap className="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform" />
               <span>ML Study Plan</span>
               <span className="text-[10px] bg-slate-900 text-slate-400 px-1.5 py-0.2 rounded border border-slate-800">
-                Offline
+                Gemini required
               </span>
             </button>
 

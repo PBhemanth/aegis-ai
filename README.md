@@ -1,10 +1,16 @@
 # CampusPilot (Aegis Agent Runtime)
+> **Private single-owner prototype.** Set the private access variables below before deploying. This is not a multi-user system, has no MFA, and has not received an independent security audit. Google Drive and Calendar access are disabled in production until the OAuth flow is repaired and reviewed. Do not use real Google credentials with the prototype.
+>
+> A narrowly supported request such as `search arxiv for machine learning` can be planned locally without a Gemini planning call. Identical Gemini-generated arXiv-only plans may be reused from this process's memory for five minutes; search results are never cached. This does not establish savings for other tasks or AI applications. Other goals require Gemini; if it is unavailable, planning now stops instead of silently generating placeholder actions.
+
+## Private access setup
+
+Set `AEGIS_PRIVATE_PASSWORD` to a unique random password of at least 16 characters and `AEGIS_SESSION_SECRET` to a different random secret of at least 32 characters. Keep both private and set them in the hosting provider's secret environment variables, never in Git. The app fails closed if either is absent or too short. On Render, `RENDER_EXTERNAL_URL` must identify the correct public URL for browser request-origin checks.
+
+This initial access gate uses in-memory sessions and login throttling for a **single process**. Sessions end on restart, and this design must be replaced with durable shared session storage and reviewed authentication before scaling to multiple workers or users. A signed cookie expires after eight hours; signing out invalidates that session on the running instance. Changing the password invalidates existing sessions. Google integration is explicitly disabled in a public deployment; the corresponding README descriptions below are historical and not production guarantees.
 > **Plan. Act. Verify. Trust.**  
 > A Competition-Grade Autonomous AI Personal Assistant & Agent Execution Runtime built for **PromptWars × Error Zero 2026**.
 
-[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-91%2F91%20Passing-brightgreen?style=flat-square)](backend/tests)
-[![Frontend Tests](https://img.shields.io/badge/Frontend%20Tests-10%2F10%20Passing-brightgreen?style=flat-square)](frontend/src/test)
-[![Test Pass Rate](https://img.shields.io/badge/Pass%20Rate-100%25-brightgreen?style=flat-square)]()
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 ---
@@ -52,12 +58,12 @@ CampusPilot does not rely on hardcoded workflows. It dynamically understands arb
 * **Zero Secrets in Frontend**: Client contains no API keys or Google secrets; all communications traverse the backend proxy.
 
 ### 3. Efficiency
-* **Token Optimization & Offline Fallback**: Deterministic topological planner functions with zero network overhead if LLM quotas expire.
+* **Limited local planning**: An explicit arXiv search request can avoid a Gemini planning call; arXiv search itself still requires internet access. Other tasks require Gemini.
 * **Fast Async Execution**: Asynchronous I/O via `asyncio`, `httpx`, and `aiosqlite` executes the entire 91-test suite in ~3.8 seconds.
 * **Lightweight Footprint**: Source code size is < 1 MB, far below the competition's 10 MB limit.
 
 ### 4. Testing
-* **100% Pass Rate Across 101 Tests**:
+* **Existing test coverage (historical README claims; must be rerun after changes)**:
   * **91 Backend Tests** covering security primitives, risk tiers, cycle detection, Google tools, executor sandboxing, independent verifier, recovery backoff, audit hash chains, and SSE streaming.
   * **10 Frontend Tests** covering user goal dispatch, mode selectors, Tier 3 typed confirmation validation, capability gap alerts, and DAG step rendering.
 
@@ -150,7 +156,7 @@ GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
 GOOGLE_REDIRECT_URI="http://localhost:8000/api/auth/google/callback"
 
-# Optional: Gemini Planning API (uses offline topological planner if empty)
+# Optional: Gemini Planning API (without it, only the limited local arXiv request works)
 GEMINI_API_KEY=""
 ```
 
@@ -263,7 +269,7 @@ CampusPilot is containerized using a multi-stage Docker build that compiles the 
    | `AEGIS_ENCRYPTION_KEY` | Recommended | Fernet 32-byte urlsafe base64 key | Generate via Python: `Fernet.generate_key().decode()` |
    | `HMAC_SECRET_KEY` | Recommended | 64-char hex string for approval signatures | Generate via Python: `secrets.token_hex(32)` |
    | `APPROVAL_TTL_SECONDS` | Optional | Nonce expiry in seconds | `600` |
-   | `GEMINI_API_KEY` | Optional | Google Gemini API Key | If unset, the offline topological planner operates automatically |
+   | `GEMINI_API_KEY` | Optional | Google Gemini API Key | Without it, only the explicitly supported local arXiv planning request is available |
    | `GOOGLE_CLIENT_ID` | Optional | Google OAuth 2.0 Web Client ID | For Google Drive & Google Calendar tools |
    | `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth 2.0 Client Secret | For Google Drive & Google Calendar tools |
    | `GOOGLE_REDIRECT_URI` | Optional | OAuth callback URL | Automatically defaults to `https://<YOUR-RENDER-URL>/api/auth/google/callback` |

@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
-from backend.app.core.config import settings
+from backend.app.core.config import is_public_deployment, settings
 from backend.app.core.security import security_service
 from backend.app.models.user import User, UserCredentials
 
@@ -137,6 +137,9 @@ class GoogleAuthService:
         Retrieves, decrypts, and instantiates valid Google OAuth Credentials.
         Refreshes access token if expired.
         """
+        # Old credentials must not be usable online before OAuth is properly secured.
+        if is_public_deployment():
+            return None
         cred_query = await db.execute(select(UserCredentials).where(UserCredentials.user_id == user_id))
         db_creds = cred_query.scalar_one_or_none()
         if not db_creds or not db_creds.encrypted_refresh_token:
